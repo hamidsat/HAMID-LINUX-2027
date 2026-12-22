@@ -29,8 +29,7 @@ jobs:
             --distribution bookworm \
             --architectures i386 \
             --binary-images iso-hybrid \
-            --archive-areas "main contrib non-free non-free-firmware" \
-            --debootstrap-options "--variant=minbase"
+            --archive-areas "main contrib non-free non-free-firmware"
 
       - name: Add lightweight desktop
         run: |
