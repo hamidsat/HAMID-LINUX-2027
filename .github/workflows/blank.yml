@@ -1,5 +1,5 @@
 
-name: HAMID LINUX 2027 Build
+name: HAMID LINUX 2027 ISO Builder
 
 on:
   workflow_dispatch:
@@ -9,19 +9,60 @@ on:
 
 jobs:
   build:
-    name: Build HAMID LINUX
+    name: Build HAMID LINUX ISO
     runs-on: ubuntu-latest
 
     steps:
       - name: Download project
         uses: actions/checkout@v4
 
-      - name: Prepare system
+      - name: Install build tools
         run: |
-          echo "Starting HAMID LINUX 2027"
-          echo "Preparing lightweight Linux system"
-          echo "Build environment ready"
+          sudo apt-get update
+          sudo apt-get install -y live-build debootstrap xorriso squashfs-tools isolinux syslinux-common dosfstools mtools
 
-      - name: Show project files
+      - name: Configure HAMID LINUX
         run: |
-          ls -la
+          mkdir build
+          cd build
+          sudo lb config \
+            --distribution bookworm \
+            --architectures i386 \
+            --binary-images iso-hybrid \
+            --archive-areas "main contrib non-free non-free-firmware" \
+            --debootstrap-options "--variant=minbase"
+
+      - name: Add lightweight desktop
+        run: |
+          mkdir -p build/config/package-lists
+          cat > build/config/package-lists/hamid.list.chroot <<'EOF'
+          linux-image-686
+          xserver-xorg
+          xinit
+          fluxbox
+          lightdm
+          lightdm-gtk-greeter
+          network-manager
+          pcmanfm
+          lxterminal
+          firefox-esr
+          sudo
+          locales
+          fonts-dejavu
+          firmware-linux
+          firmware-linux-nonfree
+          firmware-iwlwifi
+          firmware-realtek
+          EOF
+
+      - name: Build ISO
+        run: |
+          cd build
+          sudo lb build 2>&1 | tee build.log
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: HAMID-LINUX-2027-ISO
+          path: build/*.iso
+          if-no-files-found: error
