@@ -1,0 +1,27 @@
+
+name: HAMID LINUX 2027 Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    name: Build HAMID LINUX
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Prepare system
+        run: |
+          echo "Starting HAMID LINUX 2027"
+          echo "Preparing lightweight Linux system"
+          echo "Build environment ready"
+
+      - name: Show project files
+        run: |
+          ls -la
