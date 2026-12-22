@@ -23,11 +23,12 @@ jobs:
 
       - name: Configure HAMID LINUX
         run: |
-          mkdir build
+          mkdir -p build
           cd build
-          sudo lb config \
+          lb config \
             --distribution bookworm \
             --architectures i386 \
+            --linux-flavours 686 \
             --binary-images iso-hybrid \
             --archive-areas "main contrib non-free non-free-firmware"
 
@@ -35,7 +36,6 @@ jobs:
         run: |
           mkdir -p build/config/package-lists
           cat > build/config/package-lists/hamid.list.chroot <<'EOF'
-          linux-image-686
           xserver-xorg
           xinit
           fluxbox
@@ -44,20 +44,31 @@ jobs:
           network-manager
           pcmanfm
           lxterminal
-          firefox-esr
           sudo
           locales
           fonts-dejavu
-          firmware-linux
-          firmware-linux-nonfree
           firmware-iwlwifi
           firmware-realtek
           EOF
 
       - name: Build ISO
         run: |
+          set -o pipefail
           cd build
           sudo lb build 2>&1 | tee build.log
+
+      - name: Fix build permissions
+        if: success()
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" build
+
+      - name: Verify ISO
+        run: |
+          find build -maxdepth 1 -type f -name '*.iso' -print -quit | grep -q . || {
+            echo "ERROR: ISO file was not created"
+            exit 1
+          }
+          ls -lh build/*.iso
 
       - name: Upload ISO
         uses: actions/upload-artifact@v4
